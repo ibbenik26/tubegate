@@ -3,32 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TubeGate — Earn Your YouTube Time</title>
+  <title>TubeGate — Kids &amp; Family YouTube Gate</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-indigo-500 selection:text-white">
   <div class="max-w-5xl mx-auto px-4 py-8">
-    <!-- Top Header -->
+    <!-- Header -->
     <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow-lg">
           TG
         </div>
         <div>
-          <h1 class="text-2xl font-bold tracking-tight">TubeGate</h1>
-          <p class="text-xs text-slate-400">Earn coins via quizzes &amp; tasks to unlock YouTube</p>
+          <h1 class="text-2xl font-bold tracking-tight">TubeGate Family</h1>
+          <p class="text-xs text-slate-400">Earn coins via quizzes &amp; chores to unlock TV &amp; device YouTube</p>
         </div>
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- Router / NextDNS Live Sync Indicator -->
         <div id="routerBadge" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300 flex items-center gap-2">
           <span id="routerDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="routerText">Router Gate: Checking...</span>
         </div>
 
-        <button onclick="openSettings()" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition" title="Parent / Strict Settings">
-          ⚙️
+        <button onclick="openSettings()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5" title="Parent Settings">
+          ⚙️ Parent Settings
         </button>
       </div>
     </header>
@@ -45,13 +44,16 @@
         <div id="streakDisplay" class="mt-2 text-xs text-emerald-400 font-medium">Quiz Streak: 0</div>
       </div>
 
-      <!-- Watch Time Bank -->
+      <!-- Watch Time Bank & Daily Cap -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
-        <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">YouTube Watch Time</div>
+        <div class="flex justify-between items-center">
+          <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Watch Time Left</span>
+          <span id="dailyCapBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium">Daily: 0 / 60m</span>
+        </div>
         <div id="timerDisplay" class="mt-2 text-3xl font-extrabold font-mono text-indigo-400">00m 00s</div>
         <div class="mt-2 flex items-center gap-2">
           <button id="toggleTimerBtn" onclick="toggleTimerPause()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium hidden">
-            ⏸ Pause &amp; Lock Router
+            ⏸ Pause &amp; Lock
           </button>
           <span id="timerHint" class="text-xs text-slate-400">Buy minutes below to unlock</span>
         </div>
@@ -60,11 +62,11 @@
       <!-- Gate Status -->
       <div id="gateCard" class="bg-rose-950/40 border border-rose-800/60 rounded-2xl p-5 flex flex-col justify-between">
         <div>
-          <div class="text-xs uppercase tracking-wider text-rose-300 font-semibold">Access Status</div>
+          <div class="text-xs uppercase tracking-wider text-rose-300 font-semibold">TV &amp; Device Status</div>
           <div id="gateStatusText" class="mt-2 text-2xl font-black text-rose-400 tracking-wide">🔒 LOCKED</div>
         </div>
         <p id="gateSubText" class="mt-2 text-xs text-slate-300">
-          YouTube is blocked on Wi-Fi &amp; browser until minutes are purchased.
+          YouTube is blocked on TV &amp; devices until minutes are active.
         </p>
       </div>
     </section>
@@ -74,7 +76,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="text-lg font-bold">⏱️ Watch Time Store</h2>
-          <p class="text-xs text-slate-400">Purchasing minutes automatically unlocks YouTube on your router &amp; browser</p>
+          <p class="text-xs text-slate-400">Buying minutes unlocks YouTube on your TV &amp; devices automatically</p>
         </div>
         <span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800/60">
           Rate: <span id="rateLabel">10</span> coins = 1 min
@@ -101,22 +103,23 @@
       </div>
     </section>
 
-    <!-- Main Two-Column Arena: Quizzes & Tasks -->
+    <!-- Quiz & Chores Arena -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Quiz Arena -->
       <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between gap-2 mb-4">
-            <h2 class="text-lg font-bold">🧠 Quiz Arena</h2>
+            <h2 class="text-lg font-bold">🧠 Kids Quiz Arena</h2>
             <select id="quizCategory" onchange="loadNewQuestion()" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200">
               <option value="all">All Topics</option>
-              <option value="math">Math &amp; Logic</option>
-              <option value="science">Science</option>
-              <option value="coding">Coding &amp; Tech</option>
+              <option value="custom">⭐ Parent Custom Quizzes</option>
+              <option value="math">Math</option>
+              <option value="science">Science &amp; Nature</option>
+              <option value="general">World &amp; General</option>
             </select>
           </div>
 
-          <div id="quizCard" class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
             <div class="flex justify-between items-center text-xs text-slate-400 mb-2">
               <span id="quizCatLabel" class="uppercase font-semibold text-indigo-400">MATH</span>
               <span id="quizRewardLabel" class="text-amber-400 font-semibold">+15 coins</span>
@@ -129,72 +132,114 @@
         <div id="quizFeedback" class="mt-4 text-sm font-medium min-h-[24px]"></div>
       </section>
 
-      <!-- Task Bounty Board -->
+      <!-- Chores & Tasks Board -->
       <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
-        <h2 class="text-lg font-bold mb-1">✅ Task Bounty Board</h2>
-        <p class="text-xs text-slate-400 mb-4">Complete real-world study or chores to claim coins</p>
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-lg font-bold">✅ Daily Chores &amp; Study Tasks</h2>
+          <span class="text-[11px] text-slate-400">Add custom chores in ⚙️ Settings</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Finish a chore or study task and claim your coins</p>
 
-        <form onsubmit="addTask(event)" class="flex gap-2 mb-4">
-          <input id="newTaskInput" type="text" required placeholder="e.g., Finish math worksheet..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-          <input id="newTaskCoins" type="number" min="5" max="500" value="25" class="w-20 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-sm text-center" title="Coin reward" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm transition">
-            Add
-          </button>
-        </form>
-
-        <div id="taskList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+        <div id="taskList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
       </section>
     </div>
 
     <!-- Activity Log -->
     <section class="mt-6 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5">
-      <h3 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Recent Activity &amp; Router Sync Log</h3>
+      <h3 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Activity &amp; Router Sync Log</h3>
       <ul id="activityLog" class="space-y-1.5 text-xs text-slate-300 font-mono"></ul>
     </section>
   </div>
 
-  <!-- Parent / Strict Mode Modal -->
-  <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6">
+  <!-- Parent Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 my-8">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-bold">⚙️ Parent / Strict Settings</h3>
+        <h3 class="text-lg font-bold">⚙️ Parent Controls &amp; Custom Content</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
 
+      <!-- PIN Gate -->
       <div id="pinGate">
-        <p class="text-xs text-slate-400 mb-3">Enter Strict Mode PIN (default: <code class="text-amber-400">1234</code>)</p>
+        <p class="text-xs text-slate-400 mb-3">Enter Parent PIN (default: <code class="text-amber-400">1234</code>)</p>
         <input id="pinEntry" type="password" placeholder="PIN" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm mb-3" />
-        <button onclick="verifyPin()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm">Unlock Settings</button>
+        <button onclick="verifyPin()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm">Unlock Parent Controls</button>
       </div>
 
-      <div id="settingsBody" class="hidden space-y-4">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Coins required per 1 minute of YouTube</label>
-          <input id="settingRate" type="number" min="1" max="500" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+      <!-- Unlocked Settings Body -->
+      <div id="settingsBody" class="hidden space-y-5 max-h-[75vh] overflow-y-auto pr-1">
+        <!-- Core Rules -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-400">Rules &amp; Limits</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Coins per 1 minute</label>
+              <input id="settingRate" type="number" min="1" max="500" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Daily Max Minutes (0 = unlimited)</label>
+              <input id="settingDailyMax" type="number" min="0" max="600" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Change Parent PIN</label>
+            <input id="settingNewPin" type="text" maxlength="8" placeholder="Leave blank to keep current PIN" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-semibold text-xs">Save Rules</button>
+            <button onclick="resetDailyUsage()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs">Reset Today's Limit</button>
+            <button onclick="forceRouterSync('lock')" class="px-3 py-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 border border-rose-700 text-rose-300 font-semibold text-xs">Force Lock Router</button>
+          </div>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Change Parent PIN</label>
-          <input id="settingNewPin" type="text" maxlength="8" placeholder="Leave blank to keep current" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+
+        <!-- Add Custom Chore -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Add Custom Chore / Task</div>
+          <div class="flex gap-2">
+            <input id="customTaskTitle" type="text" placeholder="e.g., Brush teeth & tidy toys" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+            <input id="customTaskCoins" type="number" value="25" min="5" max="500" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-center" />
+            <button onclick="addCustomTask()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-semibold text-xs">Add</button>
+          </div>
+          <div id="parentTaskList" class="space-y-1.5 text-xs"></div>
         </div>
-        <div class="flex gap-2 pt-2">
-          <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm">Save Changes</button>
-          <button onclick="forceRouterSync('lock')" class="px-3 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-700 text-rose-300 font-semibold text-xs">Force Lock Router</button>
+
+        <!-- Add Custom Quiz Question -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-400">Add Custom Quiz Question</div>
+          <input id="cqQuestion" type="text" placeholder="Question (e.g., How do you spell 'necessary'?)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="cqOpt0" type="text" placeholder="Option A" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input id="cqOpt1" type="text" placeholder="Option B" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input id="cqOpt2" type="text" placeholder="Option C" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input id="cqOpt3" type="text" placeholder="Option D" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div class="flex gap-2 items-center">
+            <select id="cqCorrect" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+              <option value="0">Correct: Option A</option>
+              <option value="1">Correct: Option B</option>
+              <option value="2">Correct: Option C</option>
+              <option value="3">Correct: Option D</option>
+            </select>
+            <input id="cqReward" type="number" value="20" min="5" max="200" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center" title="Coins" />
+            <button onclick="addCustomQuestion()" class="flex-1 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs">+ Save Question</button>
+          </div>
+          <div id="parentCustomQuizList" class="space-y-1.5 text-xs pt-1"></div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    const QUESTIONS = [
-      { cat: "math", q: "What is 18 × 7?", opts: ["116", "126", "136", "124"], ans: 1, reward: 15 },
-      { cat: "math", q: "Solve for x: 4x - 9 = 23", opts: ["6", "7", "8", "9"], ans: 2, reward: 15 },
-      { cat: "math", q: "What is 15% of 240?", opts: ["32", "36", "40", "24"], ans: 1, reward: 15 },
-      { cat: "science", q: "Which gas makes up ~78% of Earth's atmosphere?", opts: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Argon"], ans: 2, reward: 15 },
-      { cat: "science", q: "What is the chemical symbol for Potassium?", opts: ["P", "Pt", "K", "Po"], ans: 2, reward: 15 },
-      { cat: "science", q: "Which planet rotates on its side at ~98 degrees?", opts: ["Neptune", "Uranus", "Saturn", "Mercury"], ans: 1, reward: 20 },
-      { cat: "coding", q: "Which HTTP status code represents 'Too Many Requests'?", opts: ["403", "404", "429", "502"], ans: 2, reward: 20 },
-      { cat: "coding", q: "What is the time complexity of binary search?", opts: ["O(n)", "O(log n)", "O(n log n)", "O(1)"], ans: 1, reward: 20 },
-      { cat: "coding", q: "Which CSS property creates a flex container?", opts: ["position: flex", "display: flex", "float: flex", "layout: flex"], ans: 1, reward: 15 }
+    const BUILTIN_QUESTIONS = [
+      { cat: "math", q: "What is 8 × 7?", opts: ["54", "56", "64", "48"], ans: 1, reward: 15 },
+      { cat: "math", q: "What is 45 + 38?", opts: ["73", "83", "85", "93"], ans: 1, reward: 15 },
+      { cat: "math", q: "If a pizza has 8 slices and you eat 3, what fraction is left?", opts: ["3/8", "5/8", "5/3", "1/2"], ans: 1, reward: 15 },
+      { cat: "science", q: "Which planet is known as the Red Planet?", opts: ["Venus", "Jupiter", "Mars", "Saturn"], ans: 2, reward: 15 },
+      { cat: "science", q: "What do plants absorb from the air to make food?", opts: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Helium"], ans: 1, reward: 15 },
+      { cat: "science", q: "How many legs does a spider have?", opts: ["6", "8", "10", "12"], ans: 1, reward: 10 },
+      { cat: "general", q: "Which ocean is the largest on Earth?", opts: ["Atlantic Ocean", "Indian Ocean", "Pacific Ocean", "Arctic Ocean"], ans: 2, reward: 15 },
+      { cat: "general", q: "How many continents are there on Earth?", opts: ["5", "6", "7", "8"], ans: 2, reward: 10 },
+      { cat: "general", q: "Which animal is the fastest land mammal?", opts: ["Lion", "Cheetah", "Horse", "Gazelle"], ans: 1, reward: 15 }
     ];
 
     const DEFAULT_STATE = {
@@ -202,24 +247,35 @@
       secondsLeft: 0,
       paused: false,
       rate: 10,
+      dailyMaxMinutes: 60,
+      minutesBoughtToday: 0,
+      usageDate: new Date().toDateString(),
       pin: "1234",
       streak: 0,
+      customQuestions: [],
       tasks: [
-        { id: 1, title: "Complete 25-minute focused study block", reward: 30 },
-        { id: 2, title: "Read 15 pages of a book", reward: 20 },
-        { id: 3, title: "Tidy desk & drink a glass of water", reward: 10 }
+        { id: 1, title: "Read a book for 20 minutes", reward: 30, completedToday: false },
+        { id: 2, title: "Finish homework / worksheet", reward: 40, completedToday: false },
+        { id: 3, title: "Clean bedroom & put toys away", reward: 20, completedToday: false }
       ],
-      logs: ["TubeGate initialized."]
+      logs: ["TubeGate Family ready."]
     };
 
     let state = loadState();
     let currentQuestion = null;
-    let lastRouterState = null; // "locked" | "unlocked"
+    let lastRouterState = null;
 
     function loadState() {
       try {
         const raw = localStorage.getItem("tubegate_state");
-        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+        const parsed = raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+        const today = new Date().toDateString();
+        if (parsed.usageDate !== today) {
+          parsed.usageDate = today;
+          parsed.minutesBoughtToday = 0;
+          parsed.tasks = parsed.tasks.map((t) => ({ ...t, completedToday: false }));
+        }
+        return parsed;
       } catch {
         return { ...DEFAULT_STATE };
       }
@@ -237,7 +293,6 @@
       renderLogs();
     }
 
-    // Automatic NextDNS / Router API Sync
     async function syncRouterGate(action, force = false) {
       if (!force && lastRouterState === action) return;
       lastRouterState = action;
@@ -259,13 +314,13 @@
           const isUnlocked = action === "unlock";
           dot.className = `w-2 h-2 rounded-full ${isUnlocked ? "bg-emerald-400" : "bg-rose-500"}`;
           text.textContent = isUnlocked ? "Router Gate: UNLOCKED" : "Router Gate: LOCKED";
-          addLog(`Router YouTube access ${isUnlocked ? "UNLOCKED" : "LOCKED"} via NextDNS.`);
+          addLog(`Router YouTube access ${isUnlocked ? "UNLOCKED" : "LOCKED"}.`);
         } else {
           dot.className = "w-2 h-2 rounded-full bg-slate-500";
-          text.textContent = "Router Gate: API Config Needed";
-          addLog(`Router sync warning: ${data.error || "Check Vercel env vars"}`);
+          text.textContent = "Router Gate: Setup Env Vars";
+          addLog(`Router sync note: ${data.error || "Check Vercel env vars"}`);
         }
-      } catch (err) {
+      } catch {
         dot.className = "w-2 h-2 rounded-full bg-slate-500";
         text.textContent = "Router Gate: Local Mode";
       }
@@ -276,16 +331,30 @@
     }
 
     function buyMinutes(mins) {
-      const cost = mins * state.rate;
-      if (state.coins < cost) {
-        alert(`You need ${cost} coins for ${mins} minute(s). Complete quizzes or tasks first!`);
+      const today = new Date().toDateString();
+      if (state.usageDate !== today) {
+        state.usageDate = today;
+        state.minutesBoughtToday = 0;
+      }
+
+      if (state.dailyMaxMinutes > 0 && state.minutesBoughtToday + mins > state.dailyMaxMinutes) {
+        const remaining = Math.max(0, state.dailyMaxMinutes - state.minutesBoughtToday);
+        alert(`Daily limit reached! You have ${remaining} minute(s) remaining under today's ${state.dailyMaxMinutes}-minute cap.`);
         return;
       }
+
+      const cost = mins * state.rate;
+      if (state.coins < cost) {
+        alert(`Not enough coins! You need ${cost} coins for ${mins} minute(s).`);
+        return;
+      }
+
       state.coins -= cost;
       state.secondsLeft += mins * 60;
+      state.minutesBoughtToday += mins;
       state.paused = false;
       saveState();
-      addLog(`Purchased +${mins}m YouTube time for ${cost} coins.`);
+      addLog(`Bought +${mins}m YouTube time (${state.minutesBoughtToday}/${state.dailyMaxMinutes || "∞"}m today).`);
       syncRouterGate("unlock");
       renderAll();
     }
@@ -295,10 +364,10 @@
       state.paused = !state.paused;
       saveState();
       if (state.paused) {
-        addLog("Paused timer & locked YouTube on router.");
+        addLog("Timer paused — YouTube locked on router.");
         syncRouterGate("lock");
       } else {
-        addLog("Resumed timer & unlocked YouTube on router.");
+        addLog("Timer resumed — YouTube unlocked on router.");
         syncRouterGate("unlock");
       }
       renderAll();
@@ -306,10 +375,16 @@
 
     function loadNewQuestion() {
       const cat = document.getElementById("quizCategory").value;
-      const pool = cat === "all" ? QUESTIONS : QUESTIONS.filter((q) => q.cat === cat);
-      currentQuestion = pool[Math.floor(Math.random() * pool.length)];
+      const allPool = [...state.customQuestions, ...BUILTIN_QUESTIONS];
+      let pool = allPool;
+      if (cat === "custom") {
+        pool = state.customQuestions.length ? state.customQuestions : BUILTIN_QUESTIONS;
+      } else if (cat !== "all") {
+        pool = allPool.filter((q) => q.cat === cat);
+      }
 
-      document.getElementById("quizCatLabel").textContent = currentQuestion.cat;
+      currentQuestion = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById("quizCatLabel").textContent = currentQuestion.cat === "custom" ? "⭐ CUSTOM" : currentQuestion.cat;
       document.getElementById("quizRewardLabel").textContent = `+${currentQuestion.reward} coins`;
       document.getElementById("quizQuestion").textContent = currentQuestion.q;
       document.getElementById("quizFeedback").textContent = "";
@@ -334,63 +409,52 @@
         state.coins += earned;
         saveState();
         fb.className = "mt-4 text-sm font-semibold text-emerald-400";
-        fb.textContent = `✅ Correct! +${earned} coins${bonus ? " (includes +5 streak bonus!)" : ""}`;
-        addLog(`Quiz solved (+${earned} coins).`);
+        fb.textContent = `✅ Great job! +${earned} coins${bonus ? " (+5 streak bonus!)" : ""}`;
+        addLog(`Quiz answered (+${earned} coins).`);
         renderAll();
         setTimeout(loadNewQuestion, 900);
       } else {
         state.streak = 0;
         saveState();
         fb.className = "mt-4 text-sm font-semibold text-rose-400";
-        fb.textContent = "❌ Incorrect — streak reset. Try the next question!";
+        fb.textContent = "❌ Try again on the next question!";
         renderAll();
         setTimeout(loadNewQuestion, 1000);
       }
     }
 
-    function addTask(e) {
-      e.preventDefault();
-      const input = document.getElementById("newTaskInput");
-      const coinsInput = document.getElementById("newTaskCoins");
-      const title = input.value.trim();
-      const reward = parseInt(coinsInput.value, 10) || 20;
-      if (!title) return;
-
-      state.tasks.unshift({ id: Date.now(), title, reward });
-      input.value = "";
-      saveState();
-      addLog(`Added task: "${title}" (+${reward} coins).`);
-      renderTasks();
-    }
-
     function claimTask(id) {
       const task = state.tasks.find((t) => t.id === id);
-      if (!task) return;
-      if (!confirm(`Honesty check: Did you finish "${task.title}"?`)) return;
+      if (!task || task.completedToday) return;
+      if (!confirm(`Confirm you finished: "${task.title}"?`)) return;
 
       state.coins += task.reward;
-      state.tasks = state.tasks.filter((t) => t.id !== id);
+      task.completedToday = true;
       saveState();
-      addLog(`Completed task "${task.title}" (+${task.reward} coins).`);
+      addLog(`Finished chore "${task.title}" (+${task.reward} coins).`);
       renderAll();
     }
 
     function renderTasks() {
       const list = document.getElementById("taskList");
       if (!state.tasks.length) {
-        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">No tasks yet. Add one above to earn coins!</div>`;
+        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">No chores configured. Parents can add chores in Parent Settings.</div>`;
         return;
       }
       list.innerHTML = state.tasks
         .map(
           (t) => `
-          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 ${t.completedToday ? "opacity-50" : ""}">
             <div>
-              <div class="text-sm font-medium text-slate-200">${t.title}</div>
+              <div class="text-sm font-medium ${t.completedToday ? "line-through text-slate-400" : "text-slate-200"}">${t.title}</div>
               <div class="text-xs text-amber-400 font-semibold">+${t.reward} coins</div>
             </div>
-            <button onclick="claimTask(${t.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-700/60 text-xs font-semibold transition">
-              Claim
+            <button onclick="claimTask(${t.id})" ${t.completedToday ? "disabled" : ""} class="px-3 py-1.5 rounded-lg ${
+            t.completedToday
+              ? "bg-slate-800 text-slate-500 cursor-not-allowed"
+              : "bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-700/60"
+          } text-xs font-semibold transition">
+              ${t.completedToday ? "Done Today" : "Claim"}
             </button>
           </div>`
         )
@@ -406,6 +470,9 @@
     function renderAll() {
       document.getElementById("coinDisplay").textContent = state.coins;
       document.getElementById("streakDisplay").textContent = `Quiz Streak: ${state.streak}${state.streak >= 3 ? " 🔥 (+5 bonus)" : ""}`;
+      document.getElementById("dailyCapBadge").textContent = state.dailyMaxMinutes > 0
+        ? `Today: ${state.minutesBoughtToday} / ${state.dailyMaxMinutes}m`
+        : `Today: ${state.minutesBoughtToday}m (No cap)`;
 
       const mins = Math.floor(state.secondsLeft / 60);
       const secs = state.secondsLeft % 60;
@@ -425,8 +492,8 @@
 
       if (state.secondsLeft > 0) {
         toggleBtn.classList.remove("hidden");
-        toggleBtn.textContent = state.paused ? "▶ Resume & Unlock" : "⏸ Pause & Lock Router";
-        timerHint.textContent = state.paused ? "Timer paused (router locked)" : "Counting down live";
+        toggleBtn.textContent = state.paused ? "▶ Resume & Unlock" : "⏸ Pause & Lock";
+        timerHint.textContent = state.paused ? "Paused (TV/devices locked)" : "Counting down live";
       } else {
         toggleBtn.classList.add("hidden");
         timerHint.textContent = "Buy minutes below to unlock";
@@ -436,19 +503,19 @@
         gateCard.className = "bg-emerald-950/40 border border-emerald-700/60 rounded-2xl p-5 flex flex-col justify-between";
         gateStatus.className = "mt-2 text-2xl font-black text-emerald-400 tracking-wide";
         gateStatus.textContent = "🔓 UNLOCKED";
-        gateSub.textContent = "YouTube is open! It will auto-lock when your timer hits 00m 00s.";
+        gateSub.textContent = "YouTube is open on TV & devices! Auto-locks at 00m 00s.";
       } else {
         gateCard.className = "bg-rose-950/40 border border-rose-800/60 rounded-2xl p-5 flex flex-col justify-between";
         gateStatus.className = "mt-2 text-2xl font-black text-rose-400 tracking-wide";
         gateStatus.textContent = "🔒 LOCKED";
-        gateSub.textContent = "YouTube is blocked on Wi-Fi & browser until minutes are active.";
+        gateSub.textContent = "YouTube is blocked on TV & devices until minutes are active.";
       }
 
       renderTasks();
       renderLogs();
     }
 
-    // Settings Modal
+    // Parent Settings Functions
     function openSettings() {
       document.getElementById("settingsModal").classList.replace("hidden", "flex");
       document.getElementById("pinGate").classList.remove("hidden");
@@ -465,37 +532,117 @@
         document.getElementById("pinGate").classList.add("hidden");
         document.getElementById("settingsBody").classList.remove("hidden");
         document.getElementById("settingRate").value = state.rate;
+        document.getElementById("settingDailyMax").value = state.dailyMaxMinutes;
+        renderParentLists();
       } else {
-        alert("Incorrect PIN!");
+        alert("Incorrect Parent PIN!");
       }
     }
 
     function saveSettings() {
       const newRate = parseInt(document.getElementById("settingRate").value, 10);
+      const newMax = parseInt(document.getElementById("settingDailyMax").value, 10);
       const newPin = document.getElementById("settingNewPin").value.trim();
+
       if (newRate > 0) state.rate = newRate;
+      if (!isNaN(newMax) && newMax >= 0) state.dailyMaxMinutes = newMax;
       if (newPin.length >= 4) state.pin = newPin;
+
       saveState();
-      addLog(`Updated settings (Rate: ${state.rate} coins/min).`);
-      closeSettings();
+      addLog(`Parent updated rules (Rate: ${state.rate}/min, Daily Cap: ${state.dailyMaxMinutes || "None"}m).`);
+      renderAll();
+      alert("Parent settings saved!");
+    }
+
+    function resetDailyUsage() {
+      state.minutesBoughtToday = 0;
+      state.tasks = state.tasks.map((t) => ({ ...t, completedToday: false }));
+      saveState();
+      addLog("Parent reset daily watch cap & daily chores.");
       renderAll();
     }
 
-    // Master 1-Second Countdown & Auto-Lock Loop
+    function addCustomTask() {
+      const title = document.getElementById("customTaskTitle").value.trim();
+      const reward = parseInt(document.getElementById("customTaskCoins").value, 10) || 20;
+      if (!title) return;
+
+      state.tasks.unshift({ id: Date.now(), title, reward, completedToday: false });
+      document.getElementById("customTaskTitle").value = "";
+      saveState();
+      renderAll();
+      renderParentLists();
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter((t) => t.id !== id);
+      saveState();
+      renderAll();
+      renderParentLists();
+    }
+
+    function addCustomQuestion() {
+      const q = document.getElementById("cqQuestion").value.trim();
+      const opts = [
+        document.getElementById("cqOpt0").value.trim(),
+        document.getElementById("cqOpt1").value.trim(),
+        document.getElementById("cqOpt2").value.trim(),
+        document.getElementById("cqOpt3").value.trim()
+      ];
+      const ans = parseInt(document.getElementById("cqCorrect").value, 10);
+      const reward = parseInt(document.getElementById("cqReward").value, 10) || 20;
+
+      if (!q || opts.some((o) => !o)) {
+        alert("Please fill in the question and all 4 answer options.");
+        return;
+      }
+
+      state.customQuestions.unshift({ id: Date.now(), cat: "custom", q, opts, ans, reward });
+      ["cqQuestion", "cqOpt0", "cqOpt1", "cqOpt2", "cqOpt3"].forEach((id) => (document.getElementById(id).value = ""));
+      saveState();
+      renderParentLists();
+      loadNewQuestion();
+    }
+
+    function deleteCustomQuestion(id) {
+      state.customQuestions = state.customQuestions.filter((q) => q.id !== id);
+      saveState();
+      renderParentLists();
+    }
+
+    function renderParentLists() {
+      document.getElementById("parentTaskList").innerHTML = state.tasks
+        .map(
+          (t) => `<div class="flex justify-between items-center bg-slate-900 px-2.5 py-1.5 rounded-lg">
+            <span>${t.title} (+${t.reward}🪙)</span>
+            <button onclick="deleteTask(${t.id})" class="text-rose-400 hover:text-rose-300 font-bold">✕</button>
+          </div>`
+        )
+        .join("");
+
+      document.getElementById("parentCustomQuizList").innerHTML = state.customQuestions
+        .map(
+          (q) => `<div class="flex justify-between items-center bg-slate-900 px-2.5 py-1.5 rounded-lg">
+            <span class="truncate pr-2">${q.q} (+${q.reward}🪙)</span>
+            <button onclick="deleteCustomQuestion(${q.id})" class="text-rose-400 hover:text-rose-300 font-bold">✕</button>
+          </div>`
+        )
+        .join("");
+    }
+
+    // Master 1-Second Countdown
     setInterval(() => {
       if (state.secondsLeft > 0 && !state.paused) {
         state.secondsLeft -= 1;
         saveState();
-
         if (state.secondsLeft === 0) {
-          addLog("Time expired! Automatically locking YouTube on router.");
+          addLog("Time expired! Auto-locking YouTube on router.");
           syncRouterGate("lock", true);
         }
         renderAll();
       }
     }, 1000);
 
-    // Boot
     renderAll();
     loadNewQuestion();
     syncRouterGate(state.secondsLeft > 0 && !state.paused ? "unlock" : "lock", true);
