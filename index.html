@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubeGate — Earn Your YouTube Time</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-indigo-500 selection:text-white">
+  <div class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow-lg">
+          TG
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">TubeGate</h1>
+          <p class="text-xs text-slate-400">Earn coins via quizzes &amp; tasks to unlock YouTube</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Router / NextDNS Live Sync Indicator -->
+        <div id="routerBadge" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300 flex items-center gap-2">
+          <span id="routerDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="routerText">Router Gate: Checking...</span>
+        </div>
+
+        <button onclick="openSettings()" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition" title="Parent / Strict Settings">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+      <!-- Coin Wallet -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Coin Balance</div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="coinDisplay" class="text-3xl font-extrabold text-amber-400">0</span>
+          <span class="text-sm text-slate-400">coins</span>
+        </div>
+        <div id="streakDisplay" class="mt-2 text-xs text-emerald-400 font-medium">Quiz Streak: 0</div>
+      </div>
+
+      <!-- Watch Time Bank -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">YouTube Watch Time</div>
+        <div id="timerDisplay" class="mt-2 text-3xl font-extrabold font-mono text-indigo-400">00m 00s</div>
+        <div class="mt-2 flex items-center gap-2">
+          <button id="toggleTimerBtn" onclick="toggleTimerPause()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium hidden">
+            ⏸ Pause &amp; Lock Router
+          </button>
+          <span id="timerHint" class="text-xs text-slate-400">Buy minutes below to unlock</span>
+        </div>
+      </div>
+
+      <!-- Gate Status -->
+      <div id="gateCard" class="bg-rose-950/40 border border-rose-800/60 rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-rose-300 font-semibold">Access Status</div>
+          <div id="gateStatusText" class="mt-2 text-2xl font-black text-rose-400 tracking-wide">🔒 LOCKED</div>
+        </div>
+        <p id="gateSubText" class="mt-2 text-xs text-slate-300">
+          YouTube is blocked on Wi-Fi &amp; browser until minutes are purchased.
+        </p>
+      </div>
+    </section>
+
+    <!-- Time Store -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-lg font-bold">⏱️ Watch Time Store</h2>
+          <p class="text-xs text-slate-400">Purchasing minutes automatically unlocks YouTube on your router &amp; browser</p>
+        </div>
+        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800/60">
+          Rate: <span id="rateLabel">10</span> coins = 1 min
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button onclick="buyMinutes(1)" class="p-4 rounded-xl bg-slate-800/80 hover:bg-indigo-600/20 border border-slate-700 hover:border-indigo-500 transition text-left group">
+          <div class="text-lg font-bold group-hover:text-indigo-300">+1 Minute</div>
+          <div class="text-xs text-amber-400 font-semibold mt-1"><span class="cost-1">10</span> coins</div>
+        </button>
+        <button onclick="buyMinutes(5)" class="p-4 rounded-xl bg-slate-800/80 hover:bg-indigo-600/20 border border-slate-700 hover:border-indigo-500 transition text-left group">
+          <div class="text-lg font-bold group-hover:text-indigo-300">+5 Minutes</div>
+          <div class="text-xs text-amber-400 font-semibold mt-1"><span class="cost-5">50</span> coins</div>
+        </button>
+        <button onclick="buyMinutes(15)" class="p-4 rounded-xl bg-slate-800/80 hover:bg-indigo-600/20 border border-slate-700 hover:border-indigo-500 transition text-left group">
+          <div class="text-lg font-bold group-hover:text-indigo-300">+15 Minutes</div>
+          <div class="text-xs text-amber-400 font-semibold mt-1"><span class="cost-15">150</span> coins</div>
+        </button>
+        <button onclick="buyMinutes(30)" class="p-4 rounded-xl bg-slate-800/80 hover:bg-indigo-600/20 border border-slate-700 hover:border-indigo-500 transition text-left group">
+          <div class="text-lg font-bold group-hover:text-indigo-300">+30 Minutes</div>
+          <div class="text-xs text-amber-400 font-semibold mt-1"><span class="cost-30">300</span> coins</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Arena: Quizzes & Tasks -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Quiz Arena -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-bold">🧠 Quiz Arena</h2>
+            <select id="quizCategory" onchange="loadNewQuestion()" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200">
+              <option value="all">All Topics</option>
+              <option value="math">Math &amp; Logic</option>
+              <option value="science">Science</option>
+              <option value="coding">Coding &amp; Tech</option>
+            </select>
+          </div>
+
+          <div id="quizCard" class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <div class="flex justify-between items-center text-xs text-slate-400 mb-2">
+              <span id="quizCatLabel" class="uppercase font-semibold text-indigo-400">MATH</span>
+              <span id="quizRewardLabel" class="text-amber-400 font-semibold">+15 coins</span>
+            </div>
+            <p id="quizQuestion" class="text-base font-semibold text-slate-100 mb-4">Loading question...</p>
+            <div id="quizOptions" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <div id="quizFeedback" class="mt-4 text-sm font-medium min-h-[24px]"></div>
+      </section>
+
+      <!-- Task Bounty Board -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
+        <h2 class="text-lg font-bold mb-1">✅ Task Bounty Board</h2>
+        <p class="text-xs text-slate-400 mb-4">Complete real-world study or chores to claim coins</p>
+
+        <form onsubmit="addTask(event)" class="flex gap-2 mb-4">
+          <input id="newTaskInput" type="text" required placeholder="e.g., Finish math worksheet..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+          <input id="newTaskCoins" type="number" min="5" max="500" value="25" class="w-20 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-sm text-center" title="Coin reward" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm transition">
+            Add
+          </button>
+        </form>
+
+        <div id="taskList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+      </section>
+    </div>
+
+    <!-- Activity Log -->
+    <section class="mt-6 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5">
+      <h3 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Recent Activity &amp; Router Sync Log</h3>
+      <ul id="activityLog" class="space-y-1.5 text-xs text-slate-300 font-mono"></ul>
+    </section>
+  </div>
+
+  <!-- Parent / Strict Mode Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold">⚙️ Parent / Strict Settings</h3>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div id="pinGate">
+        <p class="text-xs text-slate-400 mb-3">Enter Strict Mode PIN (default: <code class="text-amber-400">1234</code>)</p>
+        <input id="pinEntry" type="password" placeholder="PIN" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm mb-3" />
+        <button onclick="verifyPin()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm">Unlock Settings</button>
+      </div>
+
+      <div id="settingsBody" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Coins required per 1 minute of YouTube</label>
+          <input id="settingRate" type="number" min="1" max="500" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Change Parent PIN</label>
+          <input id="settingNewPin" type="text" maxlength="8" placeholder="Leave blank to keep current" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm">Save Changes</button>
+          <button onclick="forceRouterSync('lock')" class="px-3 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-700 text-rose-300 font-semibold text-xs">Force Lock Router</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { cat: "math", q: "What is 18 × 7?", opts: ["116", "126", "136", "124"], ans: 1, reward: 15 },
+      { cat: "math", q: "Solve for x: 4x - 9 = 23", opts: ["6", "7", "8", "9"], ans: 2, reward: 15 },
+      { cat: "math", q: "What is 15% of 240?", opts: ["32", "36", "40", "24"], ans: 1, reward: 15 },
+      { cat: "science", q: "Which gas makes up ~78% of Earth's atmosphere?", opts: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Argon"], ans: 2, reward: 15 },
+      { cat: "science", q: "What is the chemical symbol for Potassium?", opts: ["P", "Pt", "K", "Po"], ans: 2, reward: 15 },
+      { cat: "science", q: "Which planet rotates on its side at ~98 degrees?", opts: ["Neptune", "Uranus", "Saturn", "Mercury"], ans: 1, reward: 20 },
+      { cat: "coding", q: "Which HTTP status code represents 'Too Many Requests'?", opts: ["403", "404", "429", "502"], ans: 2, reward: 20 },
+      { cat: "coding", q: "What is the time complexity of binary search?", opts: ["O(n)", "O(log n)", "O(n log n)", "O(1)"], ans: 1, reward: 20 },
+      { cat: "coding", q: "Which CSS property creates a flex container?", opts: ["position: flex", "display: flex", "float: flex", "layout: flex"], ans: 1, reward: 15 }
+    ];
+
+    const DEFAULT_STATE = {
+      coins: 20,
+      secondsLeft: 0,
+      paused: false,
+      rate: 10,
+      pin: "1234",
+      streak: 0,
+      tasks: [
+        { id: 1, title: "Complete 25-minute focused study block", reward: 30 },
+        { id: 2, title: "Read 15 pages of a book", reward: 20 },
+        { id: 3, title: "Tidy desk & drink a glass of water", reward: 10 }
+      ],
+      logs: ["TubeGate initialized."]
+    };
+
+    let state = loadState();
+    let currentQuestion = null;
+    let lastRouterState = null; // "locked" | "unlocked"
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("tubegate_state");
+        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+      } catch {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem("tubegate_state", JSON.stringify(state));
+    }
+
+    function addLog(msg) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      state.logs.unshift(`[${time}] ${msg}`);
+      state.logs = state.logs.slice(0, 12);
+      saveState();
+      renderLogs();
+    }
+
+    // Automatic NextDNS / Router API Sync
+    async function syncRouterGate(action, force = false) {
+      if (!force && lastRouterState === action) return;
+      lastRouterState = action;
+
+      const dot = document.getElementById("routerDot");
+      const text = document.getElementById("routerText");
+      dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+      text.textContent = `Router Gate: ${action === "unlock" ? "Unlocking..." : "Locking..."}`;
+
+      try {
+        const res = await fetch("/api/youtube-gate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          const isUnlocked = action === "unlock";
+          dot.className = `w-2 h-2 rounded-full ${isUnlocked ? "bg-emerald-400" : "bg-rose-500"}`;
+          text.textContent = isUnlocked ? "Router Gate: UNLOCKED" : "Router Gate: LOCKED";
+          addLog(`Router YouTube access ${isUnlocked ? "UNLOCKED" : "LOCKED"} via NextDNS.`);
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-slate-500";
+          text.textContent = "Router Gate: API Config Needed";
+          addLog(`Router sync warning: ${data.error || "Check Vercel env vars"}`);
+        }
+      } catch (err) {
+        dot.className = "w-2 h-2 rounded-full bg-slate-500";
+        text.textContent = "Router Gate: Local Mode";
+      }
+    }
+
+    function forceRouterSync(action) {
+      syncRouterGate(action, true);
+    }
+
+    function buyMinutes(mins) {
+      const cost = mins * state.rate;
+      if (state.coins < cost) {
+        alert(`You need ${cost} coins for ${mins} minute(s). Complete quizzes or tasks first!`);
+        return;
+      }
+      state.coins -= cost;
+      state.secondsLeft += mins * 60;
+      state.paused = false;
+      saveState();
+      addLog(`Purchased +${mins}m YouTube time for ${cost} coins.`);
+      syncRouterGate("unlock");
+      renderAll();
+    }
+
+    function toggleTimerPause() {
+      if (state.secondsLeft <= 0) return;
+      state.paused = !state.paused;
+      saveState();
+      if (state.paused) {
+        addLog("Paused timer & locked YouTube on router.");
+        syncRouterGate("lock");
+      } else {
+        addLog("Resumed timer & unlocked YouTube on router.");
+        syncRouterGate("unlock");
+      }
+      renderAll();
+    }
+
+    function loadNewQuestion() {
+      const cat = document.getElementById("quizCategory").value;
+      const pool = cat === "all" ? QUESTIONS : QUESTIONS.filter((q) => q.cat === cat);
+      currentQuestion = pool[Math.floor(Math.random() * pool.length)];
+
+      document.getElementById("quizCatLabel").textContent = currentQuestion.cat;
+      document.getElementById("quizRewardLabel").textContent = `+${currentQuestion.reward} coins`;
+      document.getElementById("quizQuestion").textContent = currentQuestion.q;
+      document.getElementById("quizFeedback").textContent = "";
+
+      const optsEl = document.getElementById("quizOptions");
+      optsEl.innerHTML = "";
+      currentQuestion.opts.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sm transition";
+        btn.textContent = opt;
+        btn.onclick = () => submitAnswer(idx);
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function submitAnswer(idx) {
+      const fb = document.getElementById("quizFeedback");
+      if (idx === currentQuestion.ans) {
+        state.streak += 1;
+        const bonus = state.streak >= 3 ? 5 : 0;
+        const earned = currentQuestion.reward + bonus;
+        state.coins += earned;
+        saveState();
+        fb.className = "mt-4 text-sm font-semibold text-emerald-400";
+        fb.textContent = `✅ Correct! +${earned} coins${bonus ? " (includes +5 streak bonus!)" : ""}`;
+        addLog(`Quiz solved (+${earned} coins).`);
+        renderAll();
+        setTimeout(loadNewQuestion, 900);
+      } else {
+        state.streak = 0;
+        saveState();
+        fb.className = "mt-4 text-sm font-semibold text-rose-400";
+        fb.textContent = "❌ Incorrect — streak reset. Try the next question!";
+        renderAll();
+        setTimeout(loadNewQuestion, 1000);
+      }
+    }
+
+    function addTask(e) {
+      e.preventDefault();
+      const input = document.getElementById("newTaskInput");
+      const coinsInput = document.getElementById("newTaskCoins");
+      const title = input.value.trim();
+      const reward = parseInt(coinsInput.value, 10) || 20;
+      if (!title) return;
+
+      state.tasks.unshift({ id: Date.now(), title, reward });
+      input.value = "";
+      saveState();
+      addLog(`Added task: "${title}" (+${reward} coins).`);
+      renderTasks();
+    }
+
+    function claimTask(id) {
+      const task = state.tasks.find((t) => t.id === id);
+      if (!task) return;
+      if (!confirm(`Honesty check: Did you finish "${task.title}"?`)) return;
+
+      state.coins += task.reward;
+      state.tasks = state.tasks.filter((t) => t.id !== id);
+      saveState();
+      addLog(`Completed task "${task.title}" (+${task.reward} coins).`);
+      renderAll();
+    }
+
+    function renderTasks() {
+      const list = document.getElementById("taskList");
+      if (!state.tasks.length) {
+        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">No tasks yet. Add one above to earn coins!</div>`;
+        return;
+      }
+      list.innerHTML = state.tasks
+        .map(
+          (t) => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+            <div>
+              <div class="text-sm font-medium text-slate-200">${t.title}</div>
+              <div class="text-xs text-amber-400 font-semibold">+${t.reward} coins</div>
+            </div>
+            <button onclick="claimTask(${t.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-700/60 text-xs font-semibold transition">
+              Claim
+            </button>
+          </div>`
+        )
+        .join("");
+    }
+
+    function renderLogs() {
+      document.getElementById("activityLog").innerHTML = state.logs
+        .map((l) => `<li class="truncate">• ${l}</li>`)
+        .join("");
+    }
+
+    function renderAll() {
+      document.getElementById("coinDisplay").textContent = state.coins;
+      document.getElementById("streakDisplay").textContent = `Quiz Streak: ${state.streak}${state.streak >= 3 ? " 🔥 (+5 bonus)" : ""}`;
+
+      const mins = Math.floor(state.secondsLeft / 60);
+      const secs = state.secondsLeft % 60;
+      document.getElementById("timerDisplay").textContent = `${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+
+      document.getElementById("rateLabel").textContent = state.rate;
+      [1, 5, 15, 30].forEach((m) => {
+        document.querySelector(`.cost-${m}`).textContent = m * state.rate;
+      });
+
+      const isUnlocked = state.secondsLeft > 0 && !state.paused;
+      const gateCard = document.getElementById("gateCard");
+      const gateStatus = document.getElementById("gateStatusText");
+      const gateSub = document.getElementById("gateSubText");
+      const toggleBtn = document.getElementById("toggleTimerBtn");
+      const timerHint = document.getElementById("timerHint");
+
+      if (state.secondsLeft > 0) {
+        toggleBtn.classList.remove("hidden");
+        toggleBtn.textContent = state.paused ? "▶ Resume & Unlock" : "⏸ Pause & Lock Router";
+        timerHint.textContent = state.paused ? "Timer paused (router locked)" : "Counting down live";
+      } else {
+        toggleBtn.classList.add("hidden");
+        timerHint.textContent = "Buy minutes below to unlock";
+      }
+
+      if (isUnlocked) {
+        gateCard.className = "bg-emerald-950/40 border border-emerald-700/60 rounded-2xl p-5 flex flex-col justify-between";
+        gateStatus.className = "mt-2 text-2xl font-black text-emerald-400 tracking-wide";
+        gateStatus.textContent = "🔓 UNLOCKED";
+        gateSub.textContent = "YouTube is open! It will auto-lock when your timer hits 00m 00s.";
+      } else {
+        gateCard.className = "bg-rose-950/40 border border-rose-800/60 rounded-2xl p-5 flex flex-col justify-between";
+        gateStatus.className = "mt-2 text-2xl font-black text-rose-400 tracking-wide";
+        gateStatus.textContent = "🔒 LOCKED";
+        gateSub.textContent = "YouTube is blocked on Wi-Fi & browser until minutes are active.";
+      }
+
+      renderTasks();
+      renderLogs();
+    }
+
+    // Settings Modal
+    function openSettings() {
+      document.getElementById("settingsModal").classList.replace("hidden", "flex");
+      document.getElementById("pinGate").classList.remove("hidden");
+      document.getElementById("settingsBody").classList.add("hidden");
+      document.getElementById("pinEntry").value = "";
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.replace("flex", "hidden");
+    }
+
+    function verifyPin() {
+      if (document.getElementById("pinEntry").value === state.pin) {
+        document.getElementById("pinGate").classList.add("hidden");
+        document.getElementById("settingsBody").classList.remove("hidden");
+        document.getElementById("settingRate").value = state.rate;
+      } else {
+        alert("Incorrect PIN!");
+      }
+    }
+
+    function saveSettings() {
+      const newRate = parseInt(document.getElementById("settingRate").value, 10);
+      const newPin = document.getElementById("settingNewPin").value.trim();
+      if (newRate > 0) state.rate = newRate;
+      if (newPin.length >= 4) state.pin = newPin;
+      saveState();
+      addLog(`Updated settings (Rate: ${state.rate} coins/min).`);
+      closeSettings();
+      renderAll();
+    }
+
+    // Master 1-Second Countdown & Auto-Lock Loop
+    setInterval(() => {
+      if (state.secondsLeft > 0 && !state.paused) {
+        state.secondsLeft -= 1;
+        saveState();
+
+        if (state.secondsLeft === 0) {
+          addLog("Time expired! Automatically locking YouTube on router.");
+          syncRouterGate("lock", true);
+        }
+        renderAll();
+      }
+    }, 1000);
+
+    // Boot
+    renderAll();
+    loadNewQuestion();
+    syncRouterGate(state.secondsLeft > 0 && !state.paused ? "unlock" : "lock", true);
+  </script>
+</body>
+</html>
