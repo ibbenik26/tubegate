@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "TubeGate — Earn Your YouTube Time",
+  "version": "1.2",
+  "description": "Connects tubegate-livid.vercel.app to block YouTube until you earn watch minutes.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://youtu.be/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://tubegate-livid.vercel.app/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TubeGate Dashboard"
+  }
+}

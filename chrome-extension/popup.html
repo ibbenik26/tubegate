@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { width: 300px; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    .card { background: #1e293b; padding: 12px; border-radius: 10px; margin-bottom: 12px; }
+    input { width: 100%; box-sizing: border-box; padding: 7px 9px; margin: 5px 0 8px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+    button { width: 100%; padding: 8px; border: none; border-radius: 6px; background: #3b82f6; color: #fff; font-weight: 600; cursor: pointer; }
+    button.green { background: #10b981; }
+    .row { display: flex; justify-content: space-between; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h2>🛡️ TubeGate Control</h2>
+  <div class="card">
+    <div class="row"><span>Coins:</span><strong id="coins" style="color:#fbbf24;">0</strong></div>
+    <div class="row" style="margin-top:6px;"><span>Watch Time Left:</span><strong id="time" style="color:#34d399;">00m 00s</strong></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:600;font-size:13px;">Add New Task Bounty</div>
+    <input id="taskTitle" placeholder="e.g., Read 15 pages" />
+    <input id="taskReward" type="number" value="20" placeholder="Coin reward" />
+    <button class="green" id="addTaskBtn">+ Add Task</button>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:600;font-size:13px;">Parent / Strict Settings</div>
+    <input id="pinInput" type="password" placeholder="Enter PIN (default: 1234)" />
+    <input id="rateInput" type="number" placeholder="Coins per 1 minute (e.g. 10)" />
+    <button id="saveSettingsBtn">Update Exchange Rate</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
