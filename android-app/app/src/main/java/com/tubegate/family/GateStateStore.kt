@@ -13,6 +13,36 @@ const val API_BASE = "https://tubegate-livid.vercel.app/api/gate"
 
 class GateStateStore(context: Context) {
 
+    companion object {
+        val PLATFORM_PACKAGES: Map<String, Set<String>> = mapOf(
+            "youtube" to setOf(
+                "com.google.android.youtube",
+                "com.google.android.apps.youtube.kids",
+                "com.google.android.apps.youtube.music"
+            ),
+            "tiktok" to setOf(
+                "com.zhiliaoapp.musically",
+                "com.ss.android.ugc.trill"
+            ),
+            "instagram" to setOf(
+                "com.instagram.android",
+                "com.instagram.lite"
+            ),
+            "facebook" to setOf(
+                "com.facebook.katana",
+                "com.facebook.lite",
+                "com.facebook.orca"
+            )
+        )
+
+        val PLATFORM_DOMAINS: Map<String, Set<String>> = mapOf(
+            "youtube" to setOf("youtube.com", "youtu.be", "googlevideo.com", "ytimg.com"),
+            "tiktok" to setOf("tiktok.com", "tiktokcdn.com", "tiktokv.com", "musical.ly"),
+            "instagram" to setOf("instagram.com", "cdninstagram.com"),
+            "facebook" to setOf("facebook.com", "fb.com", "fbcdn.net", "messenger.com")
+        )
+    }
+
     private val prefs by lazy {
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -27,6 +57,7 @@ class GateStateStore(context: Context) {
         )
     }
 
+    // Mode / Role helpers (used by both MainActivity and AppBlockerService)
     fun getDeviceMode(): String =
         prefs.getString("device_mode", "unset") ?: "unset"
 
@@ -34,12 +65,18 @@ class GateStateStore(context: Context) {
         prefs.edit().putString("device_mode", mode).apply()
     }
 
+    fun getRole(): String = getDeviceMode()
+
     fun getDeviceToken(): String? =
         prefs.getString("device_token", null)
 
     fun getBlockedApps(): Set<String> =
         prefs.getStringSet("blocked_apps", setOf("youtube", "tiktok", "instagram", "facebook"))
             ?: emptySet()
+
+    // Property alias expected by AppBlockerService & TubeGateVpnService
+    val lockedPlatforms: Set<String>
+        get() = if (isLocked()) getBlockedApps() else emptySet()
 
     fun isLocked(): Boolean =
         prefs.getBoolean("locked", true)
@@ -115,4 +152,7 @@ class GateStateStore(context: Context) {
             false
         }
     }
+
+    // Alias expected by AppBlockerService
+    suspend fun syncChildFromServer(): Boolean = syncNow()
 }
