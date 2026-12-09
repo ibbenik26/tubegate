@@ -1,0 +1,217 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubeGate School Control Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-white min-h-screen">
+  <main class="max-w-4xl mx-auto p-6 space-y-6">
+    <header>
+      <h1 class="text-2xl font-bold">TubeGate School Control Center</h1>
+      <p class="text-sm text-zinc-400">Assign quizzes &amp; tasks — students earn YouTube and social media minutes as they learn.</p>
+    </header>
+
+    <div id="loading" class="text-zinc-400">Loading School Control Center...</div>
+
+    <!-- Create Classroom Form -->
+    <section id="create-class-box" class="hidden rounded-xl border border-zinc-800 bg-zinc-900 p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Create Your First Classroom</h2>
+      <input id="class-name-input" type="text" value="Grade 7 - Science" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm" />
+      <button onclick="createClassroom()" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium hover:bg-indigo-500">
+        Generate Classroom &amp; 6-Digit Student Code
+      </button>
+    </section>
+
+    <!-- Active Dashboard -->
+    <div id="dashboard-box" class="hidden space-y-6">
+      <!-- Student Time-Bank Ledger -->
+      <section class="rounded-xl border border-zinc-800 bg-zinc-900 p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+          <div>
+            <h2 id="classroom-title" class="text-lg font-semibold">Student Time-Bank Ledger</h2>
+            <p class="text-sm text-zinc-400">Student Join Code: <span id="class-code-badge" class="rounded bg-zinc-800 px-2 py-0.5 font-mono font-bold text-indigo-300"></span></p>
+          </div>
+          <button id="class-lock-btn" onclick="toggleClassLock()" class="rounded-lg px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-500">
+            Class Lock: OFF (Earned Time Active)
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-zinc-800 text-xs uppercase text-zinc-400">
+              <tr>
+                <th class="py-2.5">Student</th>
+                <th class="py-2.5">Earned Time</th>
+                <th class="py-2.5">Screen Status</th>
+                <th class="py-2.5 text-right">Controls</th>
+              </tr>
+            </thead>
+            <tbody id="student-rows" class="divide-y divide-zinc-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Quiz Creator -->
+      <section class="rounded-xl border border-zinc-800 bg-zinc-900 p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold">Create Learn-to-Earn Quiz</h2>
+            <p class="text-sm text-zinc-400">Students unlock YouTube &amp; social apps by passing this quiz.</p>
+          </div>
+          <div class="flex gap-3">
+            <label class="text-xs text-zinc-300">Reward (min)
+              <input id="reward-mins" type="number" value="15" min="1" max="120" class="mt-1 block w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm" />
+            </label>
+            <label class="text-xs text-zinc-300">Pass (%)
+              <input id="pass-score" type="number" value="70" min="10" max="100" class="mt-1 block w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm" />
+            </label>
+          </div>
+        </div>
+
+        <input id="quiz-title" type="text" placeholder="Quiz Title (e.g., Chapter 4: Photosynthesis)" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm" />
+        <div id="questions-container" class="space-y-4"></div>
+
+        <div class="flex flex-wrap justify-between gap-3">
+          <button type="button" onclick="addQuestion()" class="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800">+ Add Question</button>
+          <button type="button" onclick="publishQuiz()" class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium hover:bg-indigo-500">Publish Quiz</button>
+        </div>
+        <p id="quiz-msg" class="text-sm text-emerald-400"></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let classroom = null;
+    let questions = [{ q: '', options: ['', '', '', ''], answerIndex: 0 }];
+
+    async function api(payload) {
+      const res = await fetch('/api/gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function init() {
+      const data = await api({ action: 'teacher_init' });
+      document.getElementById('loading').classList.add('hidden');
+      if (!data.classroom) {
+        document.getElementById('create-class-box').classList.remove('hidden');
+      } else {
+        classroom = data.classroom;
+        showDashboard();
+      }
+    }
+
+    async function createClassroom() {
+      const name = document.getElementById('class-name-input').value;
+      const data = await api({ action: 'teacher_create_class', name });
+      if (data.classroom) {
+        classroom = data.classroom;
+        document.getElementById('create-class-box').classList.add('hidden');
+        showDashboard();
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('dashboard-box').classList.remove('hidden');
+      document.getElementById('classroom-title').textContent = classroom.name + ' — Student Time-Bank';
+      document.getElementById('class-code-badge').textContent = classroom.class_code;
+      updateLockBtn();
+      renderQuestions();
+      loadStudents();
+      setInterval(loadStudents, 10000);
+    }
+
+    function updateLockBtn() {
+      const btn = document.getElementById('class-lock-btn');
+      if (classroom.during_school_hours_lock) {
+        btn.textContent = 'Class Lock: ON (All Social Blurred)';
+        btn.className = 'rounded-lg px-4 py-2 text-sm font-medium bg-amber-600 hover:bg-amber-500';
+      } else {
+        btn.textContent = 'Class Lock: OFF (Earned Time Active)';
+        btn.className = 'rounded-lg px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-500';
+      }
+    }
+
+    async function toggleClassLock() {
+      classroom.during_school_hours_lock = !classroom.during_school_hours_lock;
+      updateLockBtn();
+      await api({ action: 'teacher_toggle_lock', classroom_id: classroom.id, locked: classroom.during_school_hours_lock });
+      loadStudents();
+    }
+
+    async function loadStudents() {
+      const data = await api({ action: 'teacher_list_students', classroom_id: classroom.id });
+      const tbody = document.getElementById('student-rows');
+      if (!data.students || data.students.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-zinc-500">No students enrolled yet. Share code <strong>${classroom.class_code}</strong> with your class.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.students.map(s => {
+        const mins = Math.floor(s.earned_seconds / 60);
+        const secs = String(s.earned_seconds % 60).padStart(2, '0');
+        const blurred = classroom.during_school_hours_lock || s.earned_seconds <= 0;
+        return `<tr>
+          <td class="py-3 font-medium">${s.student_name}</td>
+          <td class="py-3 font-mono">${mins}m ${secs}s</td>
+          <td class="py-3"><span class="rounded-full px-2.5 py-0.5 text-xs ${blurred ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-emerald-950 text-emerald-300 border border-emerald-800'}">${blurred ? 'Blurred / Locked' : 'Unlocked'}</span></td>
+          <td class="py-3 text-right space-x-2">
+            <button onclick="adjustMins('${s.id}', 5)" class="rounded bg-zinc-800 px-2.5 py-1 text-xs hover:bg-zinc-700">+5m Bonus</button>
+            <button onclick="adjustMins('${s.id}', -999)" class="rounded bg-zinc-800 px-2.5 py-1 text-xs text-rose-300 hover:bg-zinc-700">Zero Out</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function adjustMins(studentId, delta) {
+      await api({ action: 'teacher_adjust_minutes', student_id: studentId, delta_minutes: delta });
+      loadStudents();
+    }
+
+    function addQuestion() {
+      questions.push({ q: '', options: ['', '', '', ''], answerIndex: 0 });
+      renderQuestions();
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questions-container');
+      container.innerHTML = questions.map((item, qIdx) => `
+        <div class="rounded-lg border border-zinc-800 bg-zinc-950 p-4 space-y-3">
+          <div class="flex justify-between text-xs text-zinc-400">
+            <span class="font-semibold text-indigo-400 uppercase">Question ${qIdx + 1}</span>
+            <span>Select radio button for correct answer</span>
+          </div>
+          <input type="text" placeholder="Question prompt..." value="${item.q}" oninput="questions[${qIdx}].q = this.value" class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${item.options.map((opt, optIdx) => `
+              <label class="flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm">
+                <input type="radio" name="correct-${qIdx}" ${item.answerIndex === optIdx ? 'checked' : ''} onchange="questions[${qIdx}].answerIndex = ${optIdx}" />
+                <input type="text" placeholder="Option ${optIdx + 1}" value="${opt}" oninput="questions[${qIdx}].options[${optIdx}] = this.value" class="w-full bg-transparent outline-none" />
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function publishQuiz() {
+      const title = document.getElementById('quiz-title').value;
+      const reward_minutes = Number(document.getElementById('reward-mins').value);
+      const passing_score_pct = Number(document.getElementById('pass-score').value);
+      if (!title.trim()) return;
+      const res = await api({ action: 'teacher_create_quiz', classroom_id: classroom.id, title, reward_minutes, passing_score_pct, questions });
+      if (res.ok) {
+        document.getElementById('quiz-title').value = '';
+        questions = [{ q: '', options: ['', '', '', ''], answerIndex: 0 }];
+        renderQuestions();
+        document.getElementById('quiz-msg').textContent = `Published! Students earn +${reward_minutes} min on passing.`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
