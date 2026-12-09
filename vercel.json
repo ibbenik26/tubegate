@@ -1,5 +1,3 @@
 ﻿{
-  "rewrites": [
-    { "source": "/teacher", "destination": "/teacher.html" }
-  ]
+  "cleanUrls": true
 }
