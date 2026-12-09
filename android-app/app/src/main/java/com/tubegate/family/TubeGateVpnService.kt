@@ -1,196 +1,189 @@
-package com.tubegate.family
+﻿package com.tubegate.family
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import androidx.core.app.NotificationCompat
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
-import java.nio.ByteBuffer
 
 class TubeGateVpnService : VpnService() {
 
     private var vpnInterface: ParcelFileDescriptor? = null
     @Volatile private var running = false
+    private lateinit var store: GateStateStore
+
+    override fun onCreate() {
+        super.onCreate()
+        store = GateStateStore(this)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundNotification()
-        if (running) return START_STICKY
-
-        vpnInterface = Builder()
-            .setSession("TubeGate Shield")
-            .addAddress("10.0.0.1", 32)
-            .addDnsServer("10.0.0.2")
-            .addRoute("10.0.0.2", 32)
-            .setBlocking(true)
-            .establish()
-
-        running = true
-        Thread({ runDnsLoop() }, "TubeGate-DNS").start()
+        if (!running) {
+            running = true
+            Thread { runDnsLoop() }.start()
+        }
         return START_STICKY
     }
 
     private fun startForegroundNotification() {
-        val channelId = "tubegate_vpn"
+        val channelId = "tubegate_school_vpn"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
+            val ch = NotificationChannel(
                 channelId,
-                "TubeGate Family Shield",
+                "TubeGate School Guard",
                 NotificationManager.IMPORTANCE_LOW
             )
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
-        val notif = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("TubeGate Protection Active")
-            .setContentText("Screen time & app schedule enforced")
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setOngoing(true)
-            .build()
+        val notif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, channelId)
+                .setContentTitle("TubeGate School Guard Active")
+                .setContentText("Managing earned YouTube & social media time")
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+                .setContentTitle("TubeGate School Guard Active")
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .build()
+        }
         startForeground(101, notif)
     }
 
     private fun runDnsLoop() {
-        val fd = vpnInterface?.fileDescriptor ?: return
-        val input = FileInputStream(fd)
-        val output = FileOutputStream(fd)
-        val packet = ByteArray(32767)
+        try {
+            val builder = Builder()
+                .setSession("TubeGateSchoolGuard")
+                .addAddress("10.0.0.2", 32)
+                .addDnsServer("10.0.0.1")
+                .addRoute("10.0.0.1", 32)
 
-        while (running) {
-            val len = try { input.read(packet) } catch (_: Exception) { break }
-            if (len <= 28) continue
+            vpnInterface = builder.establish() ?: return
+            val input = FileInputStream(vpnInterface!!.fileDescriptor)
+            val output = FileOutputStream(vpnInterface!!.fileDescriptor)
+            val packet = ByteArray(32767)
+            val upstreamDns = InetAddress.getByName("1.1.1.1")
 
-            // IPv4 header length & UDP check (protocol == 17)
-            val ipHeaderLen = (packet[0].toInt() and 0x0F) * 4
-            val protocol = packet[9].toInt() and 0xFF
-            if (protocol != 17 || len <= ipHeaderLen + 8) continue
+            while (running) {
+                val len = input.read(packet)
+                if (len <= 0) continue
 
-            val dnsOffset = ipHeaderLen + 8
-            val dnsLen = len - dnsOffset
-            val dnsQuery = packet.copyOfRange(dnsOffset, dnsOffset + dnsLen)
-            val domain = parseQName(dnsQuery).lowercase()
+                val ipHeaderLen = (packet[0].toInt() and 0x0F) * 4
+                val protocol = packet[9].toInt() and 0xFF
+                if (protocol != 17 || len < ipHeaderLen + 8) continue
 
-            val dnsResponse = if (isDomainLocked(domain)) {
-                buildNxDomainResponse(dnsQuery)
-            } else {
-                forwardToUpstreamDns(dnsQuery)
-            }
+                val dnsOffset = ipHeaderLen + 8
+                val dnsLen = len - dnsOffset
+                val domain = extractDnsQueryDomain(packet, dnsOffset, len).lowercase()
 
-            if (dnsResponse != null) {
-                val replyPacket = buildIpv4UdpReply(packet, ipHeaderLen, dnsResponse)
-                synchronized(output) {
-                    output.write(replyPacket)
+                val isBlocked = store.lockedPlatforms.any { platform ->
+                    val domains = GateStateStore.PLATFORM_DOMAINS[platform] ?: emptySet()
+                    domains.any { d -> domain == d || domain.endsWith(".$d") }
                 }
+
+                val dnsResponse: ByteArray = if (isBlocked) {
+                    buildNxDomainResponse(packet, dnsOffset, dnsLen)
+                } else {
+                    forwardDnsQuery(packet, dnsOffset, dnsLen, upstreamDns) ?: continue
+                }
+
+                val fullResp = wrapIpv4UdpResponse(packet, ipHeaderLen, dnsResponse)
+                output.write(fullResp)
             }
+        } catch (_: Exception) {
         }
     }
 
-    private fun isDomainLocked(domain: String): Boolean {
-        if (domain.isEmpty()) return false
-        for (platformKey in GateStateStore.lockedPlatforms) {
-            val domains = GateStateStore.PLATFORM_DOMAINS[platformKey] ?: continue
-            if (domains.any { domain == it || domain.endsWith(".$it") }) {
-                return true
-            }
-        }
-        return false
-    }
-
-    private fun parseQName(dns: ByteArray): String {
-        if (dns.size < 13) return ""
+    private fun extractDnsQueryDomain(buf: ByteArray, offset: Int, limit: Int): String {
+        var pos = offset + 12
         val sb = StringBuilder()
-        var idx = 12
-        while (idx < dns.size) {
-            val labelLen = dns[idx].toInt() and 0xFF
+        while (pos < limit) {
+            val labelLen = buf[pos].toInt() and 0xFF
             if (labelLen == 0) break
-            if (idx + 1 + labelLen > dns.size) break
+            pos++
+            if (pos + labelLen > limit) break
             if (sb.isNotEmpty()) sb.append('.')
-            sb.append(String(dns, idx + 1, labelLen, Charsets.UTF_8))
-            idx += 1 + labelLen
+            for (i in 0 until labelLen) {
+                sb.append(buf[pos + i].toInt().toChar())
+            }
+            pos += labelLen
         }
         return sb.toString()
     }
 
-    private fun buildNxDomainResponse(query: ByteArray): ByteArray {
-        val resp = query.copyOf()
-        if (resp.size >= 4) {
-            resp[2] = (resp[2].toInt() or 0x80).toByte() // QR = 1 (Response)
-            resp[3] = ((resp[3].toInt() and 0xF0) or 0x03).toByte() // RCODE = 3 (NXDOMAIN)
-        }
+    private fun buildNxDomainResponse(req: ByteArray, dnsOffset: Int, dnsLen: Int): ByteArray {
+        val resp = req.copyOfRange(dnsOffset, dnsOffset + dnsLen)
+        resp[2] = (resp[2].toInt() or 0x80).toByte()
+        resp[3] = ((resp[3].toInt() and 0xF0) or 0x03).toByte()
         return resp
     }
 
-    private fun forwardToUpstreamDns(query: ByteArray): ByteArray? {
+    private fun forwardDnsQuery(req: ByteArray, dnsOffset: Int, dnsLen: Int, dnsServer: InetAddress): ByteArray? {
         return try {
             DatagramSocket().use { socket ->
-                protect(socket) // Bypass VPN tunnel for upstream DNS lookup
-                socket.soTimeout = 2500
-                val upstream = InetAddress.getByName("1.1.1.1")
-                socket.send(DatagramPacket(query, query.size, upstream, 53))
-                val buf = ByteArray(2048)
-                val reply = DatagramPacket(buf, buf.size)
-                socket.receive(reply)
-                buf.copyOf(reply.length)
+                protect(socket)
+                socket.soTimeout = 3000
+                val query = req.copyOfRange(dnsOffset, dnsOffset + dnsLen)
+                socket.send(DatagramPacket(query, query.size, dnsServer, 53))
+                val recvBuf = ByteArray(2048)
+                val recvPacket = DatagramPacket(recvBuf, recvBuf.size)
+                socket.receive(recvPacket)
+                recvBuf.copyOfRange(0, recvPacket.length)
             }
         } catch (_: Exception) {
             null
         }
     }
 
-    private fun buildIpv4UdpReply(req: ByteArray, ipLen: Int, dnsPayload: ByteArray): ByteArray {
-        val udpLen = 8 + dnsPayload.size
-        val totalLen = ipLen + udpLen
+    private fun wrapIpv4UdpResponse(origIp: ByteArray, ipHeaderLen: Int, udpPayload: ByteArray): ByteArray {
+        val udpLen = 8 + udpPayload.size
+        val totalLen = 20 + udpLen
         val out = ByteArray(totalLen)
 
-        // Copy IP header, swap src/dst IPs, set new length & zero checksum
-        System.arraycopy(req, 0, out, 0, ipLen)
+        out[0] = 0x45.toByte()
         out[2] = (totalLen shr 8).toByte()
-        out[3] = totalLen.toByte()
-        out[10] = 0
-        out[11] = 0
-        System.arraycopy(req, 16, out, 12, 4) // dst -> src
-        System.arraycopy(req, 12, out, 16, 4) // src -> dst
+        out[3] = (totalLen and 0xFF).toByte()
+        out[8] = 64.toByte()
+        out[9] = 17.toByte()
 
-        val ipChecksum = computeChecksum(out, 0, ipLen)
-        out[10] = (ipChecksum shr 8).toByte()
-        out[11] = ipChecksum.toByte()
+        System.arraycopy(origIp, 16, out, 12, 4)
+        System.arraycopy(origIp, 12, out, 16, 4)
 
-        // Swap UDP ports & set length
-        out[ipLen] = req[ipLen + 2]
-        out[ipLen + 1] = req[ipLen + 3]
-        out[ipLen + 2] = req[ipLen]
-        out[ipLen + 3] = req[ipLen + 1]
-        out[ipLen + 4] = (udpLen shr 8).toByte()
-        out[ipLen + 5] = udpLen.toByte()
-        out[ipLen + 6] = 0
-        out[ipLen + 7] = 0
-
-        System.arraycopy(dnsPayload, 0, out, ipLen + 8, dnsPayload.size)
-        return out
-    }
-
-    private fun computeChecksum(buf: ByteArray, offset: Int, len: Int): Int {
         var sum = 0
-        var i = offset
-        while (i < offset + len) {
-            val word = ((buf[i].toInt() and 0xFF) shl 8) or (buf[i + 1].toInt() and 0xFF)
-            sum += word
-            i += 2
+        for (i in 0 until 20 step 2) {
+            sum += ((out[i].toInt() and 0xFF) shl 8) or (out[i + 1].toInt() and 0xFF)
         }
-        while ((sum shr 16) != 0) {
-            sum = (sum and 0xFFFF) + (sum shr 16)
-        }
-        return sum.inv() and 0xFFFF
+        while ((sum shr 16) != 0) sum = (sum and 0xFFFF) + (sum shr 16)
+        val checksum = sum.inv() and 0xFFFF
+        out[10] = (checksum shr 8).toByte()
+        out[11] = (checksum and 0xFF).toByte()
+
+        out[20] = origIp[ipHeaderLen + 2]
+        out[21] = origIp[ipHeaderLen + 3]
+        out[22] = origIp[ipHeaderLen]
+        out[23] = origIp[ipHeaderLen + 1]
+        out[24] = (udpLen shr 8).toByte()
+        out[25] = (udpLen and 0xFF).toByte()
+
+        System.arraycopy(udpPayload, 0, out, 28, udpPayload.size)
+        return out
     }
 
     override fun onDestroy() {
         running = false
-        vpnInterface?.close()
+        try {
+            vpnInterface?.close()
+        } catch (_: Exception) {
+        }
         super.onDestroy()
     }
 }
